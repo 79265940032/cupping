@@ -30,20 +30,20 @@ async function photo(file){if(!file)return;
 function create(ok){const d=draft,[cc,country,process]=SUP[d.supplier],n=Math.max(0,...lots.filter(l=>l.code.startsWith(cc)).map(l=>+l.code.slice(3)))+1;
  const l={...d,id:crypto.randomUUID(),code:cc+'-'+String(n).padStart(3,'0'),country,process,confirmed:ok,status:'',blend:'',created:Date.now(),p:[0,1,2].map(()=>({s:0,n:''}))};
  lots.push(l);save(l);localStorage.sup=d.supplier;draft=null;cur=l.id;view='lot';render()}
-const group=(l,g)=>!g||(g==='blend'?l.status==='В финал':l.supplier===g||l.country===g);
+const group=(l,g)=>!g||l.country===g;
 function shown(){const q=F.q.toLowerCase();return lots.filter(l=>group(l,F.g)&&(!F.s||l.status===F.s)&&[l.code,l.name,l.country,l.supplier,l.region].join(' ').toLowerCase().includes(q)).sort((a,b)=>F.sort==='score'?(score(b)??0)-(score(a)??0):a.created-b.created)}
-function rows(){return shown().map(l=>`<div class="card" data-a="open" data-v="${l.id}">${l.photo?`<img src="${esc(l.photo)}">`:''}<div style="flex:1;min-width:0"><b>${l.code}</b> ${l.confirmed?'':'⚠️'} <small>${esc(l.supplier)} ${esc(l.grade)} · ${l.p.map(p=>p.s||'·').join(' ')}<br>${esc(l.status)}</small><div>${esc(l.name)}</div></div><b>${fmt(l)}</b></div>`).join('')||'<p>Нет лотов</p>'}
+function rows(){return shown().map(l=>`<div class="card" data-a="open" data-v="${l.id}">${l.photo?`<img src="${esc(l.photo)}">`:''}<div style="flex:1;min-width:0"><b>${l.code}</b> ${l.confirmed?'':'⚠️'} <small>${esc(l.supplier)} ${esc(l.grade)} · ${l.p.map(p=>p.s||'·').join(' ')}<br>${esc(l.status)}</small><div>${esc(l.name)}</div></div><b>${fmt(l)}</b><button data-a="del" data-v="${l.id}" style="align-self:center">🗑</button></div>`).join('')||'<p>Нет лотов</p>'}
 const opt=(a,v,first)=>(first?`<option value="">${first}</option>`:'')+a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
 const btns=(a,sel,act)=>a.map(([v,t])=>`<button data-a="${act}" data-v="${v}" class="${v===sel?'on':''}">${t}</button>`).join('');
 const cam=t=>`<label class="btn on" style="display:block;text-align:center">${t}<input type="file" accept="image/*" capture="environment" hidden id="cam"></label>`;
 function render(){let h='';
- if(view==='list')h=`<div class="row">${btns([['','Все'],['Taylor Winch','KE Taylor'],['Dormans','KE Dormans'],['Tracon','ET Tracon'],['Kenya','Kenya'],['blend','Бленд']],F.g,'group')}</div>
+ if(view==='list')h=`<div class="row">${btns([['','Все'],['Kenya','Кения'],['Ethiopia','Эфиопия']],F.g,'group')}</div>
  <input id="q" placeholder="Поиск: код, название…" value="${esc(F.q)}"><div class="row"><select id="fs">${opt(ST,F.s,'Все статусы')}</select><button data-a="sort">${F.sort==='score'?'По баллу':'По порядку'}</button><button data-a="go" data-v="set">⚙️</button></div>
- ${F.g==='blend'?'<p><small>Финалисты обеих стран. Результат пробы 50/50 запишите в карточке лота.</small></p>':''}<div id="rows">${rows()}</div><div class="bar">${cam('📷 Новый лот')}<div class="row"><button data-a="manual">Без фото</button></div></div>`;
+ <div id="rows">${rows()}</div><div class="bar">${cam('📷 Новый лот')}<div class="row"><button data-a="manual">Без фото</button></div></div>`;
  if(view==='new')h=`<button data-a="go" data-v="list">✕ Отмена</button>${draft.photo?`<img class="photo" src="${draft.photo}">`:''}<p>${esc(ocr)}</p><div class="row">${btns(Object.keys(SUP).map(s=>[s,s]),draft.supplier,'sup')}</div>
  <textarea rows="4" data-d="name" placeholder="Название лота">${esc(draft.name)}</textarea><div class="row"><input data-d="grade" placeholder="Грейд" value="${esc(draft.grade)}"><input data-d="region" placeholder="Регион / станция" value="${esc(draft.region)}"></div>
  <div class="bar"><div class="row"><button data-a="create" data-v="0">Проверить позже</button><button class="on" data-a="create" data-v="1">✓ Название верно</button></div></div>`;
- if(view==='lot'){const l=lots.find(x=>x.id===cur),p=l.p[pass];h=`<div class="row"><button data-a="go" data-v="list">← Список</button><button data-a="auto" class="${auto?'on':''}">Автопереход</button></div>
+ if(view==='lot'){const l=lots.find(x=>x.id===cur),p=l.p[pass];h=`<div class="row"><button data-a="go" data-v="list">← Список</button><button data-a="auto" class="${auto?'on':''}">Автопереход</button><button data-a="del">🗑 Удалить</button></div>
  <h2>${l.code} · ${fmt(l)}</h2><div>${esc(l.name)}</div><small>${esc(l.supplier)} · ${esc(l.grade)} · ${l.process} ${esc(l.region)}</small><div class="row">${btns(PASS.map((t,i)=>[i,t+' '+(l.p[i].s||'')]),pass,'pass')}</div>
  <textarea id="note" rows="3" placeholder="Заметка (можно диктовать с клавиатуры)">${esc(p.n)}</textarea><div class="row">${CHIPS.map(c=>`<button data-a="chip" data-v="${c}" style="flex:0">${c}</button>`).join('')}</div>
  <div class="row">${btns(ST.map(s=>[s,s]),l.status,'status')}</div>
@@ -58,13 +58,13 @@ const day=()=>new Date().toISOString().slice(0,10);
 const HEAD=['Код','Страна','Поставщик','Название','Грейд','Обработка','Регион/станция','Оценка сух.','Заметка сух.','Оценка 8 мин','Заметка 8 мин','Оценка 12+','Заметка 12+','Итог','Статус','Бленд','Название проверено','Дата'];
 const line=l=>[l.code,l.country,l.supplier,l.name,l.grade,l.process,l.region,...l.p.flatMap(p=>[p.s||'',p.n]),score(l)?+score(l).toFixed(2):'',l.status,l.blend,l.confirmed?'да':'нет',new Date(l.created).toLocaleDateString('ru')];
 async function xlsx(){await XL();const b=new ExcelJS.Workbook();
- for(const [t,g] of [['Все',''],['KE Taylor Winch','Taylor Winch'],['KE Dormans','Dormans'],['ET Tracon','Tracon'],['Финал','blend']]){const s=b.addWorksheet(t,{views:[{state:'frozen',ySplit:1,xSplit:1}]});s.addRow([...HEAD,'Фото']).font={bold:true};s.columns.forEach((c,i)=>{c.width=[3,8,10,12,15].includes(i)?35:14;c.alignment={wrapText:true,vertical:'top'}});
+ for(const [t,g] of [['Все',''],['Кения','Kenya'],['Эфиопия','Ethiopia']]){const s=b.addWorksheet(t,{views:[{state:'frozen',ySplit:1,xSplit:1}]});s.addRow([...HEAD,'Фото']).font={bold:true};s.columns.forEach((c,i)=>{c.width=[3,8,10,12,15].includes(i)?35:14;c.alignment={wrapText:true,vertical:'top'}});
  lots.filter(l=>group(l,g)).sort((a,b)=>(score(b)??0)-(score(a)??0)).forEach(l=>{const r=s.addRow(line(l));if(l.photo){r.height=90;s.addImage(b.addImage({base64:l.photo,extension:'jpeg'}),{tl:{col:HEAD.length,row:r.number-1},ext:{width:110,height:110}})}})}
  dl(await b.xlsx.writeBuffer(),`cupping_${day()}.xlsx`)}
 const A={open:v=>{cur=v;view='lot'},go:v=>{view=v;draft=null},group:v=>{F.g=v},sort:()=>{F.sort=F.sort==='score'?'order':'score'},manual:()=>{draft={supplier:localStorage.sup||'Taylor Winch',grade:'',region:'',name:'',raw:'',photo:''};ocr='Ручной / голосовой ввод';view='new'},
  sup:v=>{draft.supplier=v},create:v=>{if(!draft.name.trim()&&!draft.photo)return alert('Нужно название или фото');create(v==='1')},auto:()=>{auto=!auto;localStorage.auto=+auto},pass:v=>{pass=+v;localStorage.pass=pass}};
 const lotA={chip:(l,v)=>{const p=l.p[pass];p.n+=(p.n?', ':'')+v},status:(l,v)=>{l.status=l.status===v?'':v},confirm:l=>{l.confirmed=true},score:(l,v)=>{const p=l.p[pass];p.s=p.s===+v?0:+v;if(p.s&&auto)setTimeout(()=>{if(view==='lot'&&cur===l.id)step(1)},350)}};
-document.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset,l=lots.find(x=>x.id===cur);
+document.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,v}=b.dataset,l=lots.find(x=>x.id===(a==='del'&&v||cur));
  try{if(A[a])A[a](v);else if(lotA[a]){lotA[a](l,v);save(l)}
  else if(a==='step')return step(+v);
  else if(a==='del'){if(!confirm('Удалить '+l.code+'?'))return;store('readwrite').delete(l.id);lots=lots.filter(x=>x!==l);view='list'}
