@@ -1,4 +1,4 @@
-// version 5
+// version 6
 const C='cupping-v1';
 self.oninstall=e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','app.js','ocr-worker.js','manifest.json','icon.svg'].map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting()));
 self.onactivate=e=>e.waitUntil(clients.claim());
