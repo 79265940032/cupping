@@ -14,7 +14,16 @@ const XL=()=>lib(CDN+'exceljs@4.4.0/dist/exceljs.min.js','ExcelJS');
 let worker;
 function getOCR(){return worker||=lib(CDN+'tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract').then(()=>Tesseract.createWorker('eng',1,{workerPath:'ocr-worker.js',workerBlobURL:false,corePath:CDN+'tesseract.js-core@5.1.1',langPath:CDN+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int'})).catch(e=>{worker=null;throw e})}
 async function shrink(file){const u=URL.createObjectURL(file),i=new Image();i.src=u;await i.decode();const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);return c.toDataURL('image/jpeg',.82)}
+async function prep(src){const i=new Image();i.src=src;await i.decode();
+ const k=Math.min(1,1000/Math.max(i.width,i.height)),W2=Math.round(i.width*k),H=Math.round(i.height*k),c=document.createElement('canvas');c.width=W2;c.height=H;
+ const x=c.getContext('2d');x.drawImage(i,0,0,W2,H);const img=x.getImageData(0,0,W2,H),d=img.data,S=new Float64Array((W2+1)*(H+1));
+ for(let y=0;y<H;y++){let row=0;for(let u=0;u<W2;u++){const j=(y*W2+u)*4;row+=.3*d[j]+.59*d[j+1]+.11*d[j+2];S[(y+1)*(W2+1)+u+1]=S[y*(W2+1)+u+1]+row}}
+ const mean=(u,y,r)=>{const a=Math.max(0,u-r),b=Math.min(W2,u+r+1),t=Math.max(0,y-r),e=Math.min(H,y+r+1);return(S[e*(W2+1)+b]-S[t*(W2+1)+b]-S[e*(W2+1)+a]+S[t*(W2+1)+a])/((b-a)*(e-t))};
+ const R=Math.max(8,Math.round(W2/30));
+ for(let y=0;y<H;y++)for(let u=0;u<W2;u++){const j=(y*W2+u)*4;d[j]=d[j+1]=d[j+2]=mean(u,y,1)<mean(u,y,R)*.82?0:255}
+ x.putImageData(img,0,0);return c}
 function parse(t,d){
+ if(/ethiopia/i.test(t))d.supplier='Tracon';else if(/kenya/i.test(t)&&d.supplier==='Tracon')d.supplier='Taylor Winch';
  const sup=Object.keys(SUP).find(s=>t.toLowerCase().includes(s.split(' ')[0].toLowerCase()));if(sup)d.supplier=sup;
  const g=t.match(/\bAB\s?\+|\bAB\s?TOP\b|\bAB\b|\bAA\b|\bPB\b|\b(?:GRADE|G)\s?-?1\b/i);if(g)d.grade=/1$/.test(g[0])?'G1':g[0].toUpperCase();
  const r=t.match(/Nyeri|Kirinyaga|Kiambu|Murang.?a|Embu|Meru|Yirgacheffe|Sidam[ao]|Guji|Limm?u|Jimm?ah?|Gedeo|Bensa|Uraga/i),st=t.split('\n').find(x=>/station|factory|washing|FCS/i.test(x));
@@ -24,7 +33,7 @@ async function photo(file){if(!file)return;
  try{d.photo=await shrink(file)}catch{alert('Не удалось открыть фото')}
  view='new';ocr='Распознаю…';render();
  if(!d.photo)return;
- try{const {data}=await(await getOCR()).recognize(d.photo);if(draft!==d)return;d.raw=data.text.trim();if(!d.name)d.name=d.raw.replace(/\s*\n\s*/g,' ');parse(d.raw,d);ocr='Проверьте название ('+Math.round(data.confidence)+'% уверенности)'}
+ try{const w=await getOCR();await w.setParameters({tessedit_pageseg_mode:'3'});const {data}=await w.recognize(await prep(d.photo));if(draft!==d)return;d.raw=data.text.trim();const good=data.lines.map(l=>l.words.filter(q=>q.confidence>=55&&/[A-Za-z0-9]/.test(q.text)).map(q=>q.text).join(' ')).filter(Boolean).join('\n');if(!d.name)d.name=good.replace(/\n/g,' ');parse(good,d);ocr='Проверьте название ('+Math.round(data.confidence)+'% уверенности)'}
  catch(e){ocr='OCR недоступен: '+e.message+'. Введите или надиктуйте название.'}
  if(draft===d&&view==='new')render()}
 function create(ok){const d=draft,[cc,country,process]=SUP[d.supplier],n=Math.max(0,...lots.filter(l=>l.code.startsWith(cc)).map(l=>+l.code.slice(3)))+1;
